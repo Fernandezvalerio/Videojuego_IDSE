@@ -17,6 +17,24 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/FugaDelMisti/DireccionArte/Escenas/TunelesAguaI.unity
     guid: 96594b67c0ecfb348b495cd2706e6fbe
+  - enabled: 1
+    path: Assets/FugaDelMisti/NivelesFinales/Escenas/BordeMistiII.unity
+    guid: a9ac249b1b04d3a499d5895edfb481a2
+  - enabled: 1
+    path: Assets/FugaDelMisti/NivelesFinales/Escenas/LaHuidaI.unity
+    guid: e1b90c588385a5847978e9be3e12be39
+  - enabled: 1
+    path: Assets/FugaDelMisti/NivelesFinales/Escenas/LaHuidaII.unity
+    guid: a0ffbb0a9f1be2042bf3e06498eac911
+  - enabled: 1
+    path: Assets/FugaDelMisti/Scenes/AzoteasCentroI_Arte.unity
+    guid: 80edf29f396eb2e4d9f84aad9b8d285b
+  - enabled: 1
+    path: Assets/FugaDelMisti/Scenes/AzoteasCentroII.unity
+    guid: c969322eb3a041845ad73e7892dd7cc0
+  - enabled: 1
+    path: Assets/FugaDelMisti/Scenes/TunelesAguaI.unity
+    guid: c235f586d7435cf49944dabada9f82a0
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
