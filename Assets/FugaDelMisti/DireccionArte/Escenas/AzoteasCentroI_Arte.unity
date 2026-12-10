@@ -2508,8 +2508,8 @@ Transform:
   m_GameObject: {fileID: 194141963}
   serializedVersion: 2
   m_LocalRotation: {x: 0.104528464, y: -0, z: -0, w: 0.9945219}
-  m_LocalPosition: {x: 9.415339, y: -7.7566833, z: 37.432194}
-  m_LocalScale: {x: 30.843876, y: 17.215187, z: 1}
+  m_LocalPosition: {x: 9.469675, y: -7.7566833, z: 37.432194}
+  m_LocalScale: {x: 31.334572, y: 17.489063, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2012176858}
@@ -6727,6 +6727,7 @@ GameObject:
   m_Component:
   - component: {fileID: 520248012}
   - component: {fileID: 520248011}
+  - component: {fileID: 520248013}
   m_Layer: 0
   m_Name: Sol
   m_TagString: Untagged
@@ -6814,6 +6815,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &520248013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 520248010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &539531450
 GameObject:
   m_ObjectHideFlags: 0
@@ -6825,6 +6855,7 @@ GameObject:
   - component: {fileID: 539531453}
   - component: {fileID: 539531452}
   - component: {fileID: 539531451}
+  - component: {fileID: 539531454}
   m_Layer: 0
   m_Name: El Mensajero
   m_TagString: Untagged
@@ -6851,11 +6882,21 @@ MonoBehaviour:
   avisoVapor: {fileID: 0}
   zonaVapor: {fileID: 0}
   limiteCamara: 29
+  velocidadGuardia: 1.65
+  amplitudGuardia: 1.45
+  consumoCombustible: 0.1
+  velocidadTunel: 1
+  guardiasExtra: []
+  bateriasExtra: []
+  puntosControl: []
+  compuertasExtra: []
+  purgasExtra: []
   cameraRig: {fileID: 990162105}
   evidence: {fileID: 1725832757}
   battery: {fileID: 1251351179}
   extraction: {fileID: 548744124}
   guard: {fileID: 695937884}
+  sonidoImpulso: {fileID: 8300000, guid: 1f1567db6a15445d09605ca4c76d6b1b, type: 3}
 --- !u!143 &539531452
 CharacterController:
   m_ObjectHideFlags: 0
@@ -6901,6 +6942,103 @@ Transform:
   - {fileID: 256012148}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &539531454
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 539531450}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 88e641f3e93434587967f0b0933c162e, type: 3}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &542462181
 GameObject:
   m_ObjectHideFlags: 0

@@ -53,6 +53,13 @@ namespace FugaDelMisti
         public Collider guard;
 
         private CharacterController controller;
+
+
+        private AudioSource audioSource; 
+        
+        private AudioSource audioSFX;
+        public AudioClip sonidoImpulso;
+    
         private Vector3 spawn;
         private Vector3 spawnInicial;
         private Vector3 guardOrigin;
@@ -79,6 +86,11 @@ namespace FugaDelMisti
         private void Start()
         {
             controller = GetComponent<CharacterController>();
+
+            audioSource = GetComponent<AudioSource>();
+            audioSFX = gameObject.AddComponent<AudioSource>();
+
+
             spawn = transform.position;
             spawnInicial = spawn;
             guardOrigin = guard.transform.position;
@@ -151,11 +163,13 @@ namespace FugaDelMisti
             if (controller.isGrounded && verticalSpeed < 0f)
                 verticalSpeed = jumpPressed ? 8.7f : -2f;
 
+
             if (boostPressed && fuel >= 0.5f)
             {
                 fuel -= 0.5f;
                 verticalSpeed = 7.2f;
                 boostUntil = elapsed + 0.32f;
+                ReproducirEfecto(sonidoImpulso);
             }
 
             verticalSpeed = Mathf.Max(-26f, verticalSpeed - 19f * dt);
@@ -163,6 +177,25 @@ namespace FugaDelMisti
             if ((collisions & CollisionFlags.Above) != 0)
                 verticalSpeed = Mathf.Min(0f, verticalSpeed);
 
+
+            if (audioSource != null)
+            {
+                
+                if (controller.isGrounded && Mathf.Abs(direction) > 0.01f)
+                {
+                    if (!audioSource.isPlaying)
+                    {
+                        audioSource.Play();
+                    }
+                }
+                else
+                {
+                    audioSource.Stop();
+                }
+            }
+
+
+            
             if (transform.position.y < -5f)
             {
                 ApplyDamage();
@@ -267,6 +300,12 @@ namespace FugaDelMisti
         {
             notice = text;
             noticeUntil = elapsed + 3.5f;
+        }
+
+        private void ReproducirEfecto(AudioClip clip, float volumen = 1f)
+        {
+            if (audioSFX != null && clip != null)
+                audioSFX.PlayOneShot(clip, volumen);
         }
 
         private void Respawn()
