@@ -8,7 +8,7 @@ namespace FugaDelMisti
     [RequireComponent(typeof(CharacterController))]
     public sealed class AzoteasPrototype : MonoBehaviour
     {
-        [Range(1,6)] public int nivel = 1;
+        [Range(1, 9)] public int nivel = 1;
         public Collider documento;
         public Transform hoja;
         public Transform vapor;
@@ -17,16 +17,59 @@ namespace FugaDelMisti
         public float limiteCamara = 29f;
         private bool documentoObtenido;
         private float combustibleEntrada;
-        private static readonly string[] Titulos = { "Azoteas del Centro I", "Azoteas del Centro II", "Túneles del Sistema de Agua I",
-            "Azoteas del Centro III", "Túneles del Sistema de Agua II", "Del Centro al Chili" };
-        private static readonly string[] Pruebas = { "PR-001 · Fotografía de residuos", "PR-002 · Fotografía del vertido", "PR-004 · Muestra de agua",
-            "PR-005 · Fotografía del contenedor sellado", "PR-006 · Muestra del colector", "PR-007 · Registro de la planta" };
-        private static readonly string[] Detalles = { "Bolsas de residuos apiladas en una azotea.", "Una tubería descarga residuos hacia el canal.", "El frasco contiene agua del conducto afectado.",
-            "Contenedores sin etiqueta guardados en una azotea vigilada.", "El colector principal arrastra residuos hacia el río.", "El registro confirma el vertido hacia el río Chili." };
-        // Escena que se carga al terminar el nivel N (índice N-1). Deben coincidir con el nombre del archivo .unity.
-        // Para agregar el nivel 7: crea la escena "Nivel7" (o cambia este nombre), agrégala al Build Settings,
-        // sube [Range(1,6)] a [Range(1,7)], añade una entrada a Titulos/Pruebas/Detalles y otra a Siguientes ("" si es el último).
-        private static readonly string[] Siguientes = { "AzoteasCentroII", "TunelesAguaI", "AzoteasCentroIII", "TunelesAguaII", "FugaFinalChili", "Nivel7" };
+
+        private static readonly string[] Titulos =
+        {
+            "Azoteas del Centro I",
+            "Azoteas del Centro II",
+            "Túneles del Sistema de Agua I",
+            "Azoteas del Centro III",
+            "Túneles del Sistema de Agua II",
+            "Del Centro al Chili",
+            "Zona Industrial I",
+            "Zona Industrial II",
+            "Borde del Misti I"
+        };
+
+        private static readonly string[] Pruebas =
+        {
+            "PR-001 · Fotografía de residuos",
+            "PR-002 · Fotografía del vertido",
+            "PR-004 · Muestra de agua",
+            "PR-005 · Fotografía del contenedor sellado",
+            "PR-006 · Muestra del colector",
+            "PR-007 · Registro de la planta",
+            "PR-008 · Registro industrial",
+            "PR-009 · Archivo digital",
+            "PR-010 · Fotografía de afectación arqueológica"
+        };
+
+        private static readonly string[] Detalles =
+        {
+            "Bolsas de residuos apiladas en una azotea.",
+            "Una tubería descarga residuos hacia el canal.",
+            "El frasco contiene agua del conducto afectado.",
+            "Contenedores sin etiqueta guardados en una azotea vigilada.",
+            "El colector principal arrastra residuos hacia el río.",
+            "El registro confirma el vertido hacia el río Chili.",
+            "Registro operativo de descargas en la zona industrial.",
+            "Archivo digital con rutas y operaciones de la planta.",
+            "Evidencia fotográfica de residuos y daños en zona arqueológica."
+        };
+
+        private static readonly string[] Siguientes =
+        {
+            "AzoteasCentroII",
+            "TunelesAguaI",
+            "AzoteasCentroIII",
+            "TunelesAguaII",
+            "FugaFinalChili",
+            "Nivel7",
+            "Nivel8",
+            "Nivel9",
+            ""
+        };
+
         private const string Guia = "PR-003 · Guía de transporte";
         private string SaveKey => Clave(nivel);
         private static string Clave(int n) => n == 1 ? "FugaDelMisti.AzoteasI.Completed" : "FugaDelMisti.Nivel" + n + ".Completed";
@@ -35,7 +78,6 @@ namespace FugaDelMisti
         [System.Serializable] public class Compuerta { public Transform hoja; public float desfase; }
         [System.Serializable] public class Purga { public Transform vapor; public Renderer aviso; public Collider zona; public float desfase; }
 
-        // Dificultad: con los valores por defecto el nivel se comporta como el original.
         public float velocidadGuardia = 1.65f;
         public float amplitudGuardia = 1.45f;
         public float consumoCombustible = 0.1f;
@@ -53,13 +95,10 @@ namespace FugaDelMisti
         public Collider guard;
 
         private CharacterController controller;
-
-
-        private AudioSource audioSource; 
-        
+        private AudioSource audioSource;
         private AudioSource audioSFX;
         public AudioClip sonidoImpulso;
-    
+
         private Vector3 spawn;
         private Vector3 spawnInicial;
         private Vector3 guardOrigin;
@@ -86,22 +125,23 @@ namespace FugaDelMisti
         private void Start()
         {
             controller = GetComponent<CharacterController>();
-
             audioSource = GetComponent<AudioSource>();
             audioSFX = gameObject.AddComponent<AudioSource>();
 
-
             spawn = transform.position;
             spawnInicial = spawn;
-            guardOrigin = guard.transform.position;
+            guardOrigin = guard != null ? guard.transform.position : transform.position;
+
             guardiasExtra = guardiasExtra ?? new Collider[0];
             bateriasExtra = bateriasExtra ?? new Collider[0];
             puntosControl = puntosControl ?? new Transform[0];
             compuertasExtra = compuertasExtra ?? new Compuerta[0];
             purgasExtra = purgasExtra ?? new Purga[0];
+
             guardiasExtraOrigen = new Vector3[guardiasExtra.Length];
             for (int i = 0; i < guardiasExtra.Length; i++)
-                guardiasExtraOrigen[i] = guardiasExtra[i].transform.position;
+                guardiasExtraOrigen[i] = guardiasExtra[i] != null ? guardiasExtra[i].transform.position : Vector3.zero;
+
             combustibleEntrada = nivel == 1 ? 10f : PlayerPrefs.GetFloat(Clave(nivel - 1) + ".fuel", 10f);
             Restart();
         }
@@ -155,14 +195,19 @@ namespace FugaDelMisti
             elapsed += dt;
             fuel = Mathf.Max(0f, fuel - consumoCombustible * dt);
             ActualizarTunel();
-            guard.transform.position = guardOrigin + Vector3.right * (Mathf.Sin(elapsed * velocidadGuardia) * amplitudGuardia);
+
+            if (guard != null)
+                guard.transform.position = guardOrigin + Vector3.right * (Mathf.Sin(elapsed * velocidadGuardia) * amplitudGuardia);
+
             for (int i = 0; i < guardiasExtra.Length; i++)
-                guardiasExtra[i].transform.position = guardiasExtraOrigen[i] +
-                    Vector3.right * (Mathf.Sin(elapsed * velocidadGuardia * (1f + 0.15f * (i % 2)) + 1.7f * (i + 1)) * amplitudGuardia);
+            {
+                if (guardiasExtra[i] != null)
+                    guardiasExtra[i].transform.position = guardiasExtraOrigen[i] +
+                        Vector3.right * (Mathf.Sin(elapsed * velocidadGuardia * (1f + 0.15f * (i % 2)) + 1.7f * (i + 1)) * amplitudGuardia);
+            }
 
             if (controller.isGrounded && verticalSpeed < 0f)
                 verticalSpeed = jumpPressed ? 8.7f : -2f;
-
 
             if (boostPressed && fuel >= 0.5f)
             {
@@ -177,16 +222,12 @@ namespace FugaDelMisti
             if ((collisions & CollisionFlags.Above) != 0)
                 verticalSpeed = Mathf.Min(0f, verticalSpeed);
 
-
             if (audioSource != null)
             {
-                
                 if (controller.isGrounded && Mathf.Abs(direction) > 0.01f)
                 {
                     if (!audioSource.isPlaying)
-                    {
                         audioSource.Play();
-                    }
                 }
                 else
                 {
@@ -194,8 +235,6 @@ namespace FugaDelMisti
                 }
             }
 
-
-            
             if (transform.position.y < -5f)
             {
                 ApplyDamage();
@@ -218,6 +257,7 @@ namespace FugaDelMisti
 
             for (int i = puntoActual; i < puntosControl.Length; i++)
             {
+                if (puntosControl[i] == null) continue;
                 if (transform.position.x < puntosControl[i].position.x) break;
                 puntoActual = i + 1;
                 spawn = puntosControl[i].position;
@@ -227,7 +267,7 @@ namespace FugaDelMisti
             if (!interact)
                 return;
 
-            if (!collected && evidence.bounds.Intersects(playerBounds))
+            if (!collected && evidence != null && evidence.bounds.Intersects(playerBounds))
             {
                 collected = true;
                 evidence.gameObject.SetActive(false);
@@ -239,11 +279,11 @@ namespace FugaDelMisti
                 documento.gameObject.SetActive(false);
                 Notify("Guía de transporte incorporada.");
             }
-            else if (extraction.bounds.Intersects(playerBounds))
+            else if (extraction != null && extraction.bounds.Intersects(playerBounds))
             {
                 if (!Requisitos)
                 {
-                    Notify("Falta: " + (!collected ? Pruebas[nivel-1] : Guia));
+                    Notify("Falta: " + (!collected ? Pruebas[nivel - 1] : Guia));
                     return;
                 }
 
@@ -270,10 +310,10 @@ namespace FugaDelMisti
 
         private bool HayPeligro(Bounds jugador)
         {
-            if (guard.gameObject.activeInHierarchy && guard.bounds.Intersects(jugador)) return true;
+            if (guard != null && guard.gameObject.activeInHierarchy && guard.bounds.Intersects(jugador)) return true;
             foreach (Collider g in guardiasExtra)
-                if (g.gameObject.activeInHierarchy && g.bounds.Intersects(jugador)) return true;
-            if (zonaVapor && vapor.gameObject.activeSelf && zonaVapor.bounds.Intersects(jugador)) return true;
+                if (g != null && g.gameObject.activeInHierarchy && g.bounds.Intersects(jugador)) return true;
+            if (zonaVapor && vapor != null && vapor.gameObject.activeSelf && zonaVapor.bounds.Intersects(jugador)) return true;
             foreach (Purga p in purgasExtra)
                 if (p.zona && p.vapor && p.vapor.gameObject.activeSelf && p.zona.bounds.Intersects(jugador)) return true;
             return false;
@@ -281,7 +321,7 @@ namespace FugaDelMisti
 
         private void RecogerBateria(Collider bateria, Bounds jugador)
         {
-            if (!bateria.gameObject.activeSelf || !bateria.bounds.Intersects(jugador)) return;
+            if (bateria == null || !bateria.gameObject.activeSelf || !bateria.bounds.Intersects(jugador)) return;
             fuel = Mathf.Min(10f, fuel + 2f);
             bateria.gameObject.SetActive(false);
             Notify("Batería recogida.");
@@ -331,13 +371,13 @@ namespace FugaDelMisti
             boostUntil = 0f;
             noticeUntil = 0f;
             collected = paused = journal = captured = completed = false;
-            guard.transform.position = guardOrigin;
+            if (guard != null) guard.transform.position = guardOrigin;
             for (int i = 0; i < guardiasExtra.Length; i++)
-                guardiasExtra[i].transform.position = guardiasExtraOrigen[i];
-            evidence.gameObject.SetActive(true);
-            battery.gameObject.SetActive(true);
+                if (guardiasExtra[i] != null) guardiasExtra[i].transform.position = guardiasExtraOrigen[i];
+            if (evidence != null) evidence.gameObject.SetActive(true);
+            if (battery != null) battery.gameObject.SetActive(true);
             foreach (Collider extra in bateriasExtra)
-                extra.gameObject.SetActive(true);
+                if (extra != null) extra.gameObject.SetActive(true);
         }
 
         private void ActualizarTunel()
@@ -371,6 +411,7 @@ namespace FugaDelMisti
         private void OnGUI()
         {
             if (!controller) return;
+            int idx = Mathf.Clamp(nivel - 1, 0, Titulos.Length - 1);
             float unidad = Mathf.Clamp(Mathf.Min(Screen.width / 1100f, Screen.height / 660f), .68f, 2.8f);
             int fuente = Mathf.RoundToInt(19 * unidad);
             if (lectura == null || fuente != ultimaFuente)
@@ -379,26 +420,27 @@ namespace FugaDelMisti
                 lectura = new GUIStyle(GUI.skin.label) { fontSize = fuente, wordWrap = true };
                 lectura.normal.textColor = Color.white;
                 encabezado = new GUIStyle(lectura) { fontSize = Mathf.RoundToInt(26 * unidad), fontStyle = FontStyle.Bold };
-                boton = new GUIStyle(GUI.skin.button) {fontSize = fuente};
+                boton = new GUIStyle(GUI.skin.button) { fontSize = fuente };
             }
             bool panel = SimulacionDetenida;
             float ancho = Mathf.Min(Screen.width - 16, (panel ? 650 : 526) * unidad);
             float alto = Mathf.Min(Screen.height - 12, (panel ? 465 : 182) * unidad);
-            var area = new Rect(panel ? (Screen.width-ancho)/2 : 8, panel ? (Screen.height-alto)/2 : 8, ancho, alto);
+            var area = new Rect(panel ? (Screen.width - ancho) / 2 : 8, panel ? (Screen.height - alto) / 2 : 8, ancho, alto);
             Color color = GUI.color;
-            GUI.color = new Color(.055f,.095f,.12f,.96f);
+            GUI.color = new Color(.055f, .095f, .12f, .96f);
             GUI.DrawTexture(area, Texture2D.whiteTexture);
             GUI.color = color;
             area.x += 12; area.y += 7; area.width -= 24; area.height -= 14;
             GUILayout.BeginArea(area);
-            GUILayout.Label(journal ? "Expediente de denuncia" : Titulos[nivel - 1], encabezado);
+            GUILayout.Label(journal ? "Expediente de denuncia" : Titulos[idx], encabezado);
             if (journal)
             {
                 for (int n = 1; n <= nivel; n++)
                 {
+                    int k = Mathf.Clamp(n - 1, 0, Pruebas.Length - 1);
                     bool obtenido = n == nivel ? collected : PlayerPrefs.GetInt(Clave(n)) == 1;
-                    GUILayout.Label((obtenido ? "✓ " : "Pendiente · ") + Pruebas[n-1], lectura);
-                    if (obtenido) GUILayout.Label(Detalles[n-1], lectura);
+                    GUILayout.Label((obtenido ? "✓ " : "Pendiente · ") + Pruebas[k], lectura);
+                    if (obtenido) GUILayout.Label(Detalles[k], lectura);
                     if (n == 2)
                         GUILayout.Label(((nivel == 2 ? documentoObtenido : obtenido) ? "✓ " : "Pendiente · ") + Guia, lectura);
                 }
@@ -409,9 +451,9 @@ namespace FugaDelMisti
                 GUILayout.Label(completed ? "Extracción completada" : captured ? "Capturado" : "En pausa", lectura);
                 GUILayout.Label($"Puntuación {score}%   ·   Golpes {hits}   ·   Tiempo {elapsed:0} s", lectura);
                 if (paused && GUILayout.Button("Continuar", boton)) paused = false;
-                if (completed && !string.IsNullOrEmpty(Siguientes[nivel - 1]) && GUILayout.Button("Siguiente nivel", boton))
+                if (completed && !string.IsNullOrEmpty(Siguientes[idx]) && GUILayout.Button("Siguiente nivel", boton))
                 {
-                    string siguiente = Siguientes[nivel - 1];
+                    string siguiente = Siguientes[idx];
                     if (Application.CanStreamedLevelBeLoaded(siguiente))
                         UnityEngine.SceneManagement.SceneManager.LoadScene(siguiente);
                     else avisoCarga = true;
@@ -421,8 +463,9 @@ namespace FugaDelMisti
             }
             else
             {
-                GUILayout.Label($"Combustible {fuel:0.0}/10   ·   Puntaje {score}%   ·   Pruebas {(collected ? 1 : 0)+(documentoObtenido ? 1 : 0)}/{(documento ? 2 : 1)}", lectura);
+                GUILayout.Label($"Combustible {fuel:0.0}/10   ·   Puntaje {score}%   ·   Pruebas {(collected ? 1 : 0) + (documentoObtenido ? 1 : 0)}/{(documento ? 2 : 1)}", lectura);
                 GUILayout.Label(elapsed < noticeUntil ? notice : Requisitos ? "Alcanza la extracción y pulsa E." :
+                    nivel == 7 ? "Evita drones y maquinaria pesada; consigue el registro industrial." :
                     nivel == 6 ? "Cuida el combustible y busca los puntos de control." :
                     nivel == 5 ? "Las compuertas y el vapor van desfasados: cruza entre ciclos." :
                     nivel == 4 ? "Hay tres guardias. Busca la foto y la guía de transporte." :
