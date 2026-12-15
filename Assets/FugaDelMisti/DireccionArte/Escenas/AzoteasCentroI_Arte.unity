@@ -2508,7 +2508,7 @@ Transform:
   m_GameObject: {fileID: 194141963}
   serializedVersion: 2
   m_LocalRotation: {x: 0.104528464, y: -0, z: -0, w: 0.9945219}
-  m_LocalPosition: {x: 10.943171, y: -7.7566833, z: 37.432194}
+  m_LocalPosition: {x: 9.05117, y: -7.7566833, z: 37.432194}
   m_LocalScale: {x: 27.000416, y: 15.07, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6896,7 +6896,7 @@ MonoBehaviour:
   battery: {fileID: 1251351179}
   extraction: {fileID: 548744124}
   guard: {fileID: 695937884}
-  sonidoImpulso: {fileID: 8300000, guid: 1f1567db6a15445d09605ca4c76d6b1b, type: 3}
+  sonidoImpulso: {fileID: 8300000, guid: 0bf46021a06a64963be8dc581ec9b9c3, type: 3}
 --- !u!143 &539531452
 CharacterController:
   m_ObjectHideFlags: 0
@@ -9473,7 +9473,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 86eb7f53d3b4b46b59f4b3d6bb014ebc, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 0.13
+  m_Volume: 0.063
   m_Pitch: 1
   Loop: 1
   Mute: 0
