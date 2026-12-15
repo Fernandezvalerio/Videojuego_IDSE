@@ -97,7 +97,14 @@ namespace FugaDelMisti
         private CharacterController controller;
         private AudioSource audioSource;
         private AudioSource audioSFX;
+
+        [Header("Efectos de Sonido (SFX)")]
         public AudioClip sonidoImpulso;
+        public AudioClip sonidoSalto;
+        public AudioClip sonidoBateria;
+        public AudioClip sonidoPrueba;
+        public AudioClip sonidoGolpe;
+        public AudioClip sonidoVictoria;
 
         private Vector3 spawn;
         private Vector3 spawnInicial;
@@ -207,7 +214,18 @@ namespace FugaDelMisti
             }
 
             if (controller.isGrounded && verticalSpeed < 0f)
-                verticalSpeed = jumpPressed ? 8.7f : -2f;
+            
+            {
+              if (jumpPressed)
+              {
+                  verticalSpeed = 8.7f;
+                  ReproducirEfecto(sonidoSalto);
+              }
+              else
+              {
+                  verticalSpeed = -2f;
+              }
+            }
 
             if (boostPressed && fuel >= 0.5f)
             {
@@ -271,12 +289,14 @@ namespace FugaDelMisti
             {
                 collected = true;
                 evidence.gameObject.SetActive(false);
+                ReproducirEfecto(sonidoPrueba);
                 Notify("Prueba agregada al expediente.");
             }
             else if (documento && !documentoObtenido && documento.bounds.Intersects(playerBounds))
             {
                 documentoObtenido = true;
                 documento.gameObject.SetActive(false);
+                ReproducirEfecto(sonidoPrueba);
                 Notify("Guía de transporte incorporada.");
             }
             else if (extraction != null && extraction.bounds.Intersects(playerBounds))
@@ -290,6 +310,7 @@ namespace FugaDelMisti
                 PlayerPrefs.SetFloat(SaveKey + ".fuel", fuel);
                 PlayerPrefs.SetInt(SaveKey, 1);
                 PlayerPrefs.Save();
+                ReproducirEfecto(sonidoVictoria);
                 completed = true;
             }
         }
@@ -324,6 +345,7 @@ namespace FugaDelMisti
             if (bateria == null || !bateria.gameObject.activeSelf || !bateria.bounds.Intersects(jugador)) return;
             fuel = Mathf.Min(10f, fuel + 2f);
             bateria.gameObject.SetActive(false);
+            ReproducirEfecto(sonidoBateria);
             Notify("Batería recogida.");
         }
 
@@ -333,6 +355,7 @@ namespace FugaDelMisti
             score = Mathf.Max(0, score - 10);
             immunityUntil = elapsed + 1.2f;
             captured = score <= 50;
+            ReproducirEfecto(sonidoGolpe);
             Notify("Impacto · −10 puntos.");
         }
 

@@ -2508,7 +2508,7 @@ Transform:
   m_GameObject: {fileID: 194141963}
   serializedVersion: 2
   m_LocalRotation: {x: 0.104528464, y: -0, z: -0, w: 0.9945219}
-  m_LocalPosition: {x: 9.05117, y: -7.7566833, z: 37.432194}
+  m_LocalPosition: {x: 9.0557785, y: -7.7566833, z: 37.432194}
   m_LocalScale: {x: 27.000416, y: 15.07, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6897,6 +6897,11 @@ MonoBehaviour:
   extraction: {fileID: 548744124}
   guard: {fileID: 695937884}
   sonidoImpulso: {fileID: 8300000, guid: 0bf46021a06a64963be8dc581ec9b9c3, type: 3}
+  sonidoSalto: {fileID: 8300000, guid: 7af29915245004c39bfc0d3a201f98e1, type: 3}
+  sonidoBateria: {fileID: 8300000, guid: 7ec8ca6448dda4304a67f3d71447b62a, type: 3}
+  sonidoPrueba: {fileID: 8300000, guid: 523f36605ac7544e5955a3acf1645df4, type: 3}
+  sonidoGolpe: {fileID: 8300000, guid: b998e7283d14a4c03a4a29d19b7056ee, type: 3}
+  sonidoVictoria: {fileID: 8300000, guid: e9d0abd8339e34c43bdf548e9db86a75, type: 3}
 --- !u!143 &539531452
 CharacterController:
   m_ObjectHideFlags: 0
