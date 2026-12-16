@@ -9,6 +9,8 @@ namespace FugaDelMisti
     public sealed class AzoteasPrototype : MonoBehaviour
     {
         [Range(1, 9)] public int nivel = 1;
+        [SerializeField] private Texture2D comicPrologo;
+        private PrologoCampana prologo;
         public Collider documento;
         public Transform hoja;
         public Transform vapor;
@@ -16,20 +18,9 @@ namespace FugaDelMisti
         public Collider zonaVapor;
         public float limiteCamara = 29f;
         private bool documentoObtenido;
-        private float combustibleEntrada;
-
-        private static readonly string[] Titulos =
-        {
-            "Azoteas del Centro I",
-            "Azoteas del Centro II",
-            "Túneles del Sistema de Agua I",
-            "Azoteas del Centro III",
-            "Túneles del Sistema de Agua II",
-            "Del Centro al Chili",
-            "Zona Industrial I",
-            "Zona Industrial II",
-            "Borde del Misti I"
-        };
+        private readonly InterfazCampana interfaz = new InterfazCampana();
+        private Camera camaraHud;
+        private bool controles;
 
         private static readonly string[] Pruebas =
         {
@@ -44,35 +35,9 @@ namespace FugaDelMisti
             "PR-010 · Fotografía de afectación arqueológica"
         };
 
-        private static readonly string[] Detalles =
-        {
-            "Bolsas de residuos apiladas en una azotea.",
-            "Una tubería descarga residuos hacia el canal.",
-            "El frasco contiene agua del conducto afectado.",
-            "Contenedores sin etiqueta guardados en una azotea vigilada.",
-            "El colector principal arrastra residuos hacia el río.",
-            "El registro confirma el vertido hacia el río Chili.",
-            "Registro operativo de descargas en la zona industrial.",
-            "Archivo digital con rutas y operaciones de la planta.",
-            "Evidencia fotográfica de residuos y daños en zona arqueológica."
-        };
-
-        private static readonly string[] Siguientes =
-        {
-            "AzoteasCentroII",
-            "TunelesAguaI",
-            "AzoteasCentroIII",
-            "TunelesAguaII",
-            "FugaFinalChili",
-            "Nivel7",
-            "Nivel8",
-            "Nivel9",
-            ""
-        };
-
         private const string Guia = "PR-003 · Guía de transporte";
         private string SaveKey => Clave(nivel);
-        private static string Clave(int n) => n == 1 ? "FugaDelMisti.AzoteasI.Completed" : "FugaDelMisti.Nivel" + n + ".Completed";
+        private static string Clave(int n) => RutaCampana.ClaveCompletado(n);
         private bool Requisitos => collected && (documento == null || documentoObtenido);
 
         [System.Serializable] public class Compuerta { public Transform hoja; public float desfase; }
@@ -124,7 +89,7 @@ namespace FugaDelMisti
         private bool captured;
         private bool completed;
         private string notice;
-        public bool SimulacionDetenida => paused || journal || captured || completed;
+        public bool SimulacionDetenida => prologo != null || paused || journal || controles || captured || completed;
         public float VelocidadVertical => verticalSpeed;
         public bool ImpulsoActivo => elapsed < boostUntil;
         private float boostUntil;
@@ -149,12 +114,20 @@ namespace FugaDelMisti
             for (int i = 0; i < guardiasExtra.Length; i++)
                 guardiasExtraOrigen[i] = guardiasExtra[i] != null ? guardiasExtra[i].transform.position : Vector3.zero;
 
-            combustibleEntrada = nivel == 1 ? 10f : PlayerPrefs.GetFloat(Clave(nivel - 1) + ".fuel", 10f);
+            camaraHud = cameraRig ? cameraRig.GetComponent<Camera>() : null;
+            AmbientacionCampana.Instalar(this, nivel, limiteCamara);
             Restart();
+            if (nivel == 1 && comicPrologo)
+                prologo = new PrologoCampana(comicPrologo);
         }
 
         private void Update()
         {
+            if (prologo != null)
+            {
+                prologo.Avanzar(Time.unscaledDeltaTime);
+                return;
+            }
 #if ENABLE_INPUT_SYSTEM
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
@@ -162,6 +135,7 @@ namespace FugaDelMisti
 
             bool pausePressed = keyboard.escapeKey.wasPressedThisFrame;
             bool journalPressed = keyboard.tabKey.wasPressedThisFrame;
+            bool controlesPressed = keyboard.mKey.wasPressedThisFrame;
             bool jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
             bool boostPressed = keyboard.leftShiftKey.wasPressedThisFrame ||
                 keyboard.rightShiftKey.wasPressedThisFrame;
@@ -171,13 +145,14 @@ namespace FugaDelMisti
 #elif ENABLE_LEGACY_INPUT_MANAGER
             bool pausePressed = Input.GetKeyDown(KeyCode.Escape);
             bool journalPressed = Input.GetKeyDown(KeyCode.Tab);
+            bool controlesPressed = Input.GetKeyDown(KeyCode.M);
             bool jumpPressed = Input.GetKeyDown(KeyCode.Space);
             bool boostPressed = Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift);
             bool interact = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.F);
             float direction = Axis(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow),
                 Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow));
 #else
-            bool pausePressed = false, journalPressed = false, jumpPressed = false;
+            bool pausePressed = false, journalPressed = false, controlesPressed = false, jumpPressed = false;
             bool boostPressed = false, interact = false;
             float direction = 0f;
 #endif
@@ -186,17 +161,27 @@ namespace FugaDelMisti
 
             if (pausePressed)
             {
-                if (journal)
+                if (controles) controles = false;
+                else if (journal)
                     journal = false;
                 else
                     paused = !paused;
             }
 
-            if (journalPressed && !paused)
-                journal = !journal;
-
-            if (paused || journal)
+            if (controlesPressed)
+            {
+                controles = !controles;
+                journal = false;
                 return;
+            }
+
+            if (journalPressed && !paused && !controles)
+            {
+                journal = !journal;
+                if (journal) interfaz.ReiniciarScroll();
+            }
+
+            if (paused || journal || controles) return;
 
             float dt = Time.deltaTime;
             elapsed += dt;
@@ -384,7 +369,7 @@ namespace FugaDelMisti
             spawn = spawnInicial;
             puntoActual = 0;
             Respawn();
-            fuel = combustibleEntrada;
+            fuel = 10f;
             documentoObtenido = false;
             if (documento) documento.gameObject.SetActive(true);
             score = 100;
@@ -393,7 +378,7 @@ namespace FugaDelMisti
             immunityUntil = 0f;
             boostUntil = 0f;
             noticeUntil = 0f;
-            collected = paused = journal = captured = completed = false;
+            collected = paused = journal = controles = captured = completed = false;
             if (guard != null) guard.transform.position = guardOrigin;
             for (int i = 0; i < guardiasExtra.Length; i++)
                 if (guardiasExtra[i] != null) guardiasExtra[i].transform.position = guardiasExtraOrigen[i];
@@ -433,8 +418,30 @@ namespace FugaDelMisti
         private int ultimaFuente;
         private void OnGUI()
         {
+            if (prologo != null)
+            {
+                if (prologo.Dibujar()) prologo = null;
+                return;
+            }
             if (!controller) return;
-            int idx = Mathf.Clamp(nivel - 1, 0, Titulos.Length - 1);
+            if (journal)
+            {
+                if (interfaz.Expediente(nivel, p => p.Categoria == NivelesFinales.CategoriaPrueba.Documentos ? documentoObtenido : collected))
+                    journal = false;
+                return;
+            }
+            if (!SimulacionDetenida && !controles)
+            {
+                int total = documento ? 2 : 1;
+                int recogidas = (collected ? 1 : 0) + (documento && documentoObtenido ? 1 : 0);
+                string objetivo = elapsed < noticeUntil ? notice :
+                    Requisitos ? "Dirígete a la extracción." :
+                    documento && collected ? "Busca la guía de transporte." : Pruebas[nivel - 1];
+                interfaz.Hud(nivel, fuel / 10f, score, hits, recogidas, total, objetivo, camaraHud,
+                    controller.bounds.center, false);
+                return;
+            }
+
             float unidad = Mathf.Clamp(Mathf.Min(Screen.width / 1100f, Screen.height / 660f), .68f, 2.8f);
             int fuente = Mathf.RoundToInt(19 * unidad);
             if (lectura == null || fuente != ultimaFuente)
@@ -445,56 +452,29 @@ namespace FugaDelMisti
                 encabezado = new GUIStyle(lectura) { fontSize = Mathf.RoundToInt(26 * unidad), fontStyle = FontStyle.Bold };
                 boton = new GUIStyle(GUI.skin.button) { fontSize = fuente };
             }
-            bool panel = SimulacionDetenida;
-            float ancho = Mathf.Min(Screen.width - 16, (panel ? 650 : 526) * unidad);
-            float alto = Mathf.Min(Screen.height - 12, (panel ? 465 : 182) * unidad);
-            var area = new Rect(panel ? (Screen.width - ancho) / 2 : 8, panel ? (Screen.height - alto) / 2 : 8, ancho, alto);
-            Color color = GUI.color;
-            GUI.color = new Color(.055f, .095f, .12f, .96f);
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
-            GUI.color = color;
-            area.x += 12; area.y += 7; area.width -= 24; area.height -= 14;
-            GUILayout.BeginArea(area);
-            GUILayout.Label(journal ? "Expediente de denuncia" : Titulos[idx], encabezado);
-            if (journal)
+            float ancho = Mathf.Min(Screen.width - 24f, 620f * unidad);
+            float alto = Mathf.Min(Screen.height - 24f, 420f * unidad);
+            var area = new Rect((Screen.width - ancho) / 2f, (Screen.height - alto) / 2f, ancho, alto);
+            InterfazCampana.Caja(area, InterfazCampana.Tinta);
+            GUILayout.BeginArea(new Rect(area.x + 14f, area.y + 12f, area.width - 28f, area.height - 24f));
+            if (controles)
             {
-                for (int n = 1; n <= nivel; n++)
-                {
-                    int k = Mathf.Clamp(n - 1, 0, Pruebas.Length - 1);
-                    bool obtenido = n == nivel ? collected : PlayerPrefs.GetInt(Clave(n)) == 1;
-                    GUILayout.Label((obtenido ? "✓ " : "Pendiente · ") + Pruebas[k], lectura);
-                    if (obtenido) GUILayout.Label(Detalles[k], lectura);
-                    if (n == 2)
-                        GUILayout.Label(((nivel == 2 ? documentoObtenido : obtenido) ? "✓ " : "Pendiente · ") + Guia, lectura);
-                }
-                if (GUILayout.Button("Volver", boton)) journal = false;
-            }
-            else if (panel)
-            {
-                GUILayout.Label(completed ? "Extracción completada" : captured ? "Capturado" : "En pausa", lectura);
-                GUILayout.Label($"Puntuación {score}%   ·   Golpes {hits}   ·   Tiempo {elapsed:0} s", lectura);
-                if (paused && GUILayout.Button("Continuar", boton)) paused = false;
-                if (completed && !string.IsNullOrEmpty(Siguientes[idx]) && GUILayout.Button("Siguiente nivel", boton))
-                {
-                    string siguiente = Siguientes[idx];
-                    if (Application.CanStreamedLevelBeLoaded(siguiente))
-                        UnityEngine.SceneManagement.SceneManager.LoadScene(siguiente);
-                    else avisoCarga = true;
-                }
-                if (avisoCarga) GUILayout.Label("El siguiente nivel todavía no está disponible: falta agregar su escena al Build Settings.", lectura);
-                if (GUILayout.Button("Reintentar", boton)) { avisoCarga = false; Restart(); }
+                GUILayout.Label("Controles", encabezado);
+                GUILayout.Label("A / D o flechas · Moverse\nEspacio · Saltar\nShift · Propulsor\nE o F · Interactuar\nTab · Expediente\nEsc · Pausa", lectura);
+                if (GUILayout.Button("Volver al juego", boton)) controles = false;
             }
             else
             {
-                GUILayout.Label($"Combustible {fuel:0.0}/10   ·   Puntaje {score}%   ·   Pruebas {(collected ? 1 : 0) + (documentoObtenido ? 1 : 0)}/{(documento ? 2 : 1)}", lectura);
-                GUILayout.Label(elapsed < noticeUntil ? notice : Requisitos ? "Alcanza la extracción y pulsa E." :
-                    nivel == 7 ? "Evita drones y maquinaria pesada; consigue el registro industrial." :
-                    nivel == 6 ? "Cuida el combustible y busca los puntos de control." :
-                    nivel == 5 ? "Las compuertas y el vapor van desfasados: cruza entre ciclos." :
-                    nivel == 4 ? "Hay tres guardias. Busca la foto y la guía de transporte." :
-                    nivel == 3 ? "Toma la muestra. Observa la señal antes del vapor." :
-                    nivel == 2 ? "Busca la foto del vertido y la guía de transporte." : "Busca la fotografía de residuos.", lectura);
-                GUILayout.Label("A/D mover · Espacio saltar · Shift impulso · E tomar · Tab expediente · Esc pausa", lectura);
+                GUILayout.Label(RutaCampana.Titulo(nivel), encabezado);
+                GUILayout.Label(completed ? "Extracción completada" : captured ? "Capturado" : "En pausa", lectura);
+                GUILayout.Label($"Puntuación {score}%   ·   Golpes {hits}   ·   Tiempo {elapsed:0} s", lectura);
+                if (paused && GUILayout.Button("Continuar", boton)) paused = false;
+                if (completed && GUILayout.Button("Siguiente nivel", boton))
+                    avisoCarga = !RutaCampana.Cargar(RutaCampana.Escena(nivel + 1));
+                if (GUILayout.Button("Volver al menú", boton))
+                    avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
+                if (avisoCarga) GUILayout.Label("La escena seleccionada no está disponible.", lectura);
+                if (GUILayout.Button("Reintentar", boton)) { avisoCarga = false; Restart(); }
             }
             GUILayout.EndArea();
         }

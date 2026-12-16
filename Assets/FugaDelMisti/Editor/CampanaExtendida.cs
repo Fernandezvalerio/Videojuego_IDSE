@@ -11,13 +11,12 @@ namespace FugaDelMisti
     // Menú: Fuga del Misti > Campaña > Crear niveles 4 a 6 (más difíciles)
     public static class CampanaExtendida
     {
-        const string Escenas = "Assets/FugaDelMisti/Scenes/";
+        const string Escenas = "Assets/FugaDelMisti/Scenes/Prototipos/";
         const string Base = Escenas + "AzoteasCentroI_Arte.unity";
         const string Arte = "Assets/FugaDelMisti/Arte/";
         const string Panoramas = "Assets/FugaDelMisti/DireccionArte/Panoramas/";
         const string Recursos = "Assets/FugaDelMisti/DireccionArte/Recursos/";
 
-        // Estos nombres deben coincidir con el arreglo Siguientes de AzoteasPrototype.cs
         static readonly string[] Nombres = { "AzoteasCentroIII", "TunelesAguaII", "FugaFinalChili" };
 
         [MenuItem("Fuga del Misti/Campaña/Crear niveles 4 a 6 (más difíciles)")]
@@ -33,7 +32,7 @@ namespace FugaDelMisti
 
             for (int i = 0; i < Nombres.Length; i++)
             {
-                string destino = Escenas + Nombres[i] + ".unity";
+                string destino = RutaCampana.CarpetaNiveles + "/" + Nombres[i] + ".unity";
                 if (AssetDatabase.LoadAssetAtPath<SceneAsset>(destino)) continue;
                 CrearNivel(destino, i + 4);
             }
@@ -41,14 +40,14 @@ namespace FugaDelMisti
             var lista = EditorBuildSettings.scenes.ToList();
             foreach (string nombre in Nombres)
             {
-                string ruta = Escenas + nombre + ".unity";
+                string ruta = RutaCampana.CarpetaNiveles + "/" + nombre + ".unity";
                 var item = lista.Find(e => e.path == ruta);
                 if (item == null) lista.Add(new EditorBuildSettingsScene(ruta, true));
                 else item.enabled = true;
             }
             EditorBuildSettings.scenes = lista.ToArray();
             AssetDatabase.SaveAssets();
-            EditorSceneManager.OpenScene(Escenas + Nombres[0] + ".unity");
+            EditorSceneManager.OpenScene(RutaCampana.CarpetaNiveles + "/" + Nombres[0] + ".unity");
         }
 
         static void CrearNivel(string destino, int nivel)
@@ -283,7 +282,8 @@ namespace FugaDelMisti
 
         static void Documento(AzoteasPrototype j, Transform p, Vector3 pos)
         {
-            var doc = Grupo("PR-003 Guía de transporte", p, pos);
+            string id = j.nivel == 4 ? "PR-011" : "PR-012";
+            var doc = Grupo(id + " Guía de transporte", p, pos);
             var col = doc.gameObject.AddComponent<BoxCollider>();
             col.size = new Vector3(.86f, 1, .95f);
             col.isTrigger = true;

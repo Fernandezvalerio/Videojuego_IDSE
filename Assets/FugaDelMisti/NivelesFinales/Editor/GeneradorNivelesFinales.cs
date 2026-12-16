@@ -14,7 +14,7 @@ namespace FugaDelMisti.NivelesFinales.Editor
     public static class GeneradorNivelesFinales
     {
         private const string Raiz = "Assets/FugaDelMisti/NivelesFinales";
-        private const string CarpetaEscenas = Raiz + "/Escenas";
+        private const string CarpetaEscenas = RutaCampana.CarpetaNiveles;
         private const string CarpetaMateriales = Raiz + "/Materiales";
         private const string RutaModelos = "Assets/FugaDelMisti/Arte/Modelos/";
         private const string RutaPanoramas = "Assets/FugaDelMisti/DireccionArte/Panoramas/";

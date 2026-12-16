@@ -10,7 +10,7 @@ namespace FugaDelMisti
     public static class CreateAzoteasScene
     {
         private const string Root = "Assets/FugaDelMisti";
-        private const string ScenePath = Root + "/Scenes/AzoteasCentroI.unity";
+        private const string ScenePath = Root + "/Scenes/Prototipos/AzoteasCentroI.unity";
 
         [MenuItem("Fuga del Misti/Crear o abrir Azoteas del Centro I")]
         public static void CreateOrOpen()
@@ -24,7 +24,7 @@ namespace FugaDelMisti
                 return;
             }
 
-            Directory.CreateDirectory(Root + "/Scenes");
+            Directory.CreateDirectory(Root + "/Scenes/Prototipos");
             Directory.CreateDirectory(Root + "/Materials");
             AssetDatabase.Refresh();
 

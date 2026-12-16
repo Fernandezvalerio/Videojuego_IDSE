@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -69,15 +68,14 @@ namespace FugaDelMisti.NivelesFinales
         private bool paused;
         private bool journal;
         private bool showControls;
-        private bool showCredits;
         private bool captured;
         private bool completed;
         private bool transmitiendo;
         private float progresoTransmision;
         private bool avisoCarga;
         private bool enViento;
-        private int categoriaFiltro = -1; // -1 = todas
-        private Vector2 scrollExpediente;
+        private readonly InterfazCampana interfaz = new InterfazCampana();
+        private Camera camaraHud;
 
         private readonly HashSet<string> recogidasEnNivel = new HashSet<string>();
         private readonly HashSet<EnemigoFinal> golpeadosEnAtaque = new HashSet<EnemigoFinal>();
@@ -92,6 +90,8 @@ namespace FugaDelMisti.NivelesFinales
 
         private void Start()
         {
+            camaraHud = cameraRig ? cameraRig.GetComponent<Camera>() : null;
+            AmbientacionCampana.Instalar(this, nivel, camMaxX);
             spawnInicial = transform.position;
 
             if (enemigos != null)
@@ -156,7 +156,7 @@ namespace FugaDelMisti.NivelesFinales
             if (journalPressed && !paused && !showControls)
             {
                 journal = !journal;
-                if (journal) scrollExpediente = Vector2.zero;
+                if (journal) interfaz.ReiniciarScroll();
                 showControls = false;
             }
 
@@ -587,7 +587,7 @@ namespace FugaDelMisti.NivelesFinales
             attackVisualUntil = 0f;
             noticeUntil = 0f;
             enViento = false;
-            paused = journal = showControls = showCredits = captured = completed = transmitiendo = avisoCarga = false;
+            paused = journal = showControls = captured = completed = transmitiendo = avisoCarga = false;
             progresoTransmision = 0f;
             recogidasEnNivel.Clear();
 
@@ -634,13 +634,6 @@ namespace FugaDelMisti.NivelesFinales
                     return $"{p.Id} · {p.Nombre}";
             }
             return string.Empty;
-        }
-
-        private bool PruebaVisibleObtenida(DefinicionPrueba p)
-        {
-            if (p.Nivel == nivel)
-                return recogidasEnNivel.Contains(p.Id);
-            return DatosExpedienteFinal.EstaPruebaConfirmada(p);
         }
 
         private static float Axis(bool left, bool right) => (right ? 1f : 0f) - (left ? 1f : 0f);
@@ -724,22 +717,28 @@ namespace FugaDelMisti.NivelesFinales
 
             if (!SimulacionDetenida)
             {
-                DibujarHud(unidad);
+                interfaz.Hud(nivel, fuel / CombustibleMaximo, score, hits, recogidasEnNivel.Count,
+                    evidencias.Length, EstadoHud(), camaraHud, controller.bounds.center, fuel <= 0f);
                 DibujarAvisoCombustible(unidad);
                 DibujarTutorial(unidad);
                 return;
             }
 
-            float ancho = Mathf.Min(Screen.width - 20f, (journal ? 760f : 680f) * unidad);
+            if (journal)
+            {
+                string estadoJefe = jefeNivel
+                    ? (jefeNivel.Vivo ? "Salida bloqueada hasta derrotar al Líder." : "Líder derrotado.")
+                    : null;
+                if (interfaz.Expediente(nivel, p => recogidasEnNivel.Contains(p.Id), estadoJefe)) journal = false;
+                return;
+            }
+            float ancho = Mathf.Min(Screen.width - 20f, 680f * unidad);
             float alto = Mathf.Min(Screen.height - 20f, (journal ? 540f : 500f) * unidad);
             var area = new Rect((Screen.width - ancho) / 2f, (Screen.height - alto) / 2f, ancho, alto);
             PintarRectangulo(area, new Color(0.055f, 0.095f, 0.12f, 0.95f));
 
             GUILayout.BeginArea(new Rect(area.x + 14f, area.y + 10f, area.width - 28f, area.height - 20f));
-            if (journal)
-                DibujarExpediente(unidad);
-            else
-                DibujarPanelEstado(unidad);
+            DibujarPanelEstado(unidad);
             GUILayout.EndArea();
         }
 
@@ -749,48 +748,6 @@ namespace FugaDelMisti.NivelesFinales
             GUI.color = color;
             GUI.DrawTexture(area, Texture2D.whiteTexture);
             GUI.color = anterior;
-        }
-
-        private void DibujarHud(float unidad)
-        {
-            float margen = 10f * unidad;
-            float ancho = Mathf.Min(Screen.width - margen * 2f, 312f * unidad);
-            if (fuel <= 0f)
-                ancho = Mathf.Min(ancho, (Screen.width - margen * 3f) * 0.5f);
-            float anchoTexto = ancho - margen * 2f;
-
-            int totalNivel = evidencias != null ? evidencias.Length : DatosExpedienteFinal.PruebasDeNivel(nivel).Count;
-            var titulo = new GUIContent(DatosExpedienteFinal.TituloNivel(nivel));
-            var estado = new GUIContent(EstadoHud());
-            var puntaje = new GUIContent($"Puntaje {score}%   ·   Golpes {hits}/5");
-            var recursos = new GUIContent($"Combustible {PorcentajeCombustible}%   ·   Pruebas {recogidasEnNivel.Count}/{totalNivel}");
-            float altura = etiquetaAcento.CalcHeight(titulo, anchoTexto) + lecturaPequena.CalcHeight(recursos, anchoTexto) +
-                lecturaPequena.CalcHeight(puntaje, anchoTexto) + lecturaPequena.CalcHeight(estado, anchoTexto) + 27f * unidad;
-            var area = new Rect(margen, margen, ancho, altura);
-            if (cameraRig && cameraRig.TryGetComponent(out Camera camara))
-            {
-                Vector3 punto = camara.WorldToViewportPoint(controller.bounds.center);
-                var jugador = new Vector2(punto.x * Screen.width, (1f - punto.y) * Screen.height);
-                if (new Rect(0f, 0f, area.xMax + 40f * unidad, area.yMax + 48f * unidad).Contains(jugador))
-                {
-                    if (fuel > 0f)
-                        area.x = Screen.width - ancho - margen;
-                    else
-                        area.y = Screen.height - altura - margen - (tutorial == PasoTutorial.Terminado ? 0f : 120f * unidad);
-                }
-            }
-
-            PintarRectangulo(area, new Color(0.035f, 0.07f, 0.09f, 0.62f));
-            float y = area.y + 6f * unidad;
-            float x = area.x + margen;
-            y = DibujarLinea(titulo, etiquetaAcento, x, y, anchoTexto);
-            y = DibujarLinea(recursos, lecturaPequena, x, y, anchoTexto);
-            var barra = new Rect(x, y + 3f * unidad, anchoTexto, 4f * unidad);
-            PintarRectangulo(barra, new Color(0.25f, 0.3f, 0.33f, 0.7f));
-            barra.width *= Mathf.Clamp01(fuel / CombustibleMaximo);
-            PintarRectangulo(barra, fuel < 1.5f ? new Color(0.95f, 0.35f, 0.2f) : new Color(0.18f, 0.72f, 0.96f));
-            y = DibujarLinea(puntaje, lecturaPequena, x, y + 9f * unidad, anchoTexto);
-            DibujarLinea(estado, lecturaPequena, x, y, anchoTexto);
         }
 
         private static float DibujarLinea(GUIContent texto, GUIStyle estilo, float x, float y, float ancho)
@@ -885,53 +842,6 @@ namespace FugaDelMisti.NivelesFinales
             GUILayout.EndArea();
         }
 
-        private static readonly string[] CategoriasExpediente =
-        {
-            "Todas", DatosExpedienteFinal.NombreCategoria((CategoriaPrueba)0),
-            DatosExpedienteFinal.NombreCategoria((CategoriaPrueba)1), DatosExpedienteFinal.NombreCategoria((CategoriaPrueba)2),
-            DatosExpedienteFinal.NombreCategoria((CategoriaPrueba)3), DatosExpedienteFinal.NombreCategoria((CategoriaPrueba)4)
-        };
-
-        private void DibujarExpediente(float unidad)
-        {
-            GUILayout.Label("Expediente de denuncia", encabezado);
-            scrollExpediente = GUILayout.BeginScrollView(scrollExpediente, GUILayout.ExpandHeight(true));
-
-            GUILayout.Label("Evidencias de este nivel", etiquetaAcento);
-            foreach (var prueba in DatosExpedienteFinal.PruebasDeNivel(nivel))
-            {
-                bool ok = PruebaVisibleObtenida(prueba);
-                GUILayout.Label($"{prueba.Id} · {prueba.Nombre}", ok ? etiquetaAcento : lectura);
-                GUILayout.Label(ok ? "Recogida" : prueba.Obligatoria ? "Pendiente · necesaria para extraer" : "Pendiente · opcional", lecturaPequena);
-            }
-            if (jefeNivel)
-                GUILayout.Label(jefeNivel.Vivo ? "Salida bloqueada hasta derrotar al Líder." : "Líder derrotado.", lecturaPequena);
-
-            GUILayout.Space(10f * unidad);
-            GUILayout.Label("Expediente general", etiquetaAcento);
-            int obtenidas = 0;
-            foreach (var p in DatosExpedienteFinal.TodasLasPruebas)
-                if (PruebaVisibleObtenida(p)) obtenidas++;
-
-            string estadoExp = obtenidas == DatosExpedienteFinal.TodasLasPruebas.Length
-                ? "Expediente completo y listo para denuncia"
-                : "Expediente en curso";
-            GUILayout.Label($"Pruebas reunidas: {obtenidas}/{DatosExpedienteFinal.TodasLasPruebas.Length}   ·   {estadoExp}", lectura);
-
-            categoriaFiltro = GUILayout.SelectionGrid(categoriaFiltro + 1, CategoriasExpediente, Screen.width < 650 ? 2 : 3, boton) - 1;
-            foreach (var p in DatosExpedienteFinal.TodasLasPruebas)
-            {
-                if (categoriaFiltro >= 0 && (int)p.Categoria != categoriaFiltro) continue;
-                bool ok = PruebaVisibleObtenida(p);
-                GUILayout.Label($"{(ok ? "✓" : "○")} [{p.Id}] {p.Nombre}  (Nivel {p.Nivel} · {p.Tipo})", ok ? etiquetaAcento : lectura);
-                GUILayout.Label(ok ? p.Descripcion : "Pendiente por recolectar en el recorrido.", lecturaPequena);
-                GUILayout.Space(4f);
-            }
-            GUILayout.EndScrollView();
-
-            if (GUILayout.Button("Volver (Tab / Esc)", boton)) journal = false;
-        }
-
         private void DibujarTransmision(float unidad)
         {
             float ancho = Mathf.Min(Screen.width - 24f, 660f * unidad);
@@ -960,20 +870,6 @@ namespace FugaDelMisti.NivelesFinales
 
         private void DibujarPanelEstado(float unidad)
         {
-            if (showCredits)
-            {
-                GUILayout.Label("CRÉDITOS – FUGA DEL MISTI", encabezado);
-                GUILayout.Space(6f);
-                GUILayout.Label("Curso: Game Developer 2026", lectura);
-                GUILayout.Label("Integrantes: Equipo Fuga del Misti", lectura);
-                GUILayout.Label("Motor: Unity 3D (2.5D)", lectura);
-                GUILayout.Space(8f);
-                GUILayout.Label(DatosExpedienteFinal.MensajeAmbientalFinal, lecturaPequena);
-                GUILayout.Space(10f);
-                if (GUILayout.Button("Volver", boton)) showCredits = false;
-                return;
-            }
-
             if (showControls)
             {
                 GUILayout.Label("CONTROLES", encabezado);
@@ -999,14 +895,19 @@ namespace FugaDelMisti.NivelesFinales
                 GUILayout.Label(DatosExpedienteFinal.MensajeAmbientalFinal, lecturaPequena);
                 GUILayout.Space(8f);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Ver Créditos", boton)) showCredits = true;
+                if (GUILayout.Button("Ver Créditos", boton))
+                    avisoCarga = !RutaCampana.Cargar(RutaCampana.Creditos);
                 if (GUILayout.Button("Expediente", boton))
                 {
-                    scrollExpediente = Vector2.zero;
+                    interfaz.ReiniciarScroll();
                     journal = true;
                 }
                 if (GUILayout.Button("Reintentar Nivel 12", boton)) Restart();
                 GUILayout.EndHorizontal();
+                if (GUILayout.Button("Volver al menú", boton))
+                    avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
+                if (avisoCarga)
+                    GUILayout.Label("La escena seleccionada no está disponible en esta compilación.", lecturaPequena);
                 return;
             }
 
@@ -1027,7 +928,7 @@ namespace FugaDelMisti.NivelesFinales
                 if (GUILayout.Button("Continuar", boton)) paused = false;
                 if (GUILayout.Button("Expediente", boton))
                 {
-                    scrollExpediente = Vector2.zero;
+                    interfaz.ReiniciarScroll();
                     journal = true;
                 }
                 if (GUILayout.Button("Controles", boton)) showControls = true;
@@ -1042,17 +943,15 @@ namespace FugaDelMisti.NivelesFinales
 
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Reintentar nivel", boton)) { avisoCarga = false; Restart(); }
+            if (GUILayout.Button("Volver al menú", boton))
+                avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
             if (paused)
             {
                 for (int n = 10; n <= 12; n++)
                 {
                     if (n != nivel && GUILayout.Button($"Ir a Nivel {n}", boton))
                     {
-                        string esc = DatosExpedienteFinal.NombreEscena(n);
-                        if (Application.CanStreamedLevelBeLoaded(esc))
-                            SceneManager.LoadScene(esc);
-                        else
-                            avisoCarga = true;
+                        avisoCarga = !RutaCampana.Cargar(RutaCampana.Escena(n));
                     }
                 }
             }
@@ -1061,11 +960,7 @@ namespace FugaDelMisti.NivelesFinales
 
         private void CargarSiguienteNivel()
         {
-            string siguiente = DatosExpedienteFinal.NombreEscena(nivel + 1);
-            if (Application.CanStreamedLevelBeLoaded(siguiente))
-                SceneManager.LoadScene(siguiente);
-            else
-                avisoCarga = true;
+            avisoCarga = !RutaCampana.Cargar(RutaCampana.Escena(nivel + 1));
         }
     }
 }

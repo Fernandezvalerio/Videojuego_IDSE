@@ -8,18 +8,18 @@ using UnityEngine.Rendering;
 namespace FugaDelMisti
 {
     /// <summary>
-    /// Genera Assets/FugaDelMisti/Scenes/Nivel9.unity (Borde del Misti I)
+    /// Genera Assets/FugaDelMisti/Scenes/Campana/Nivel9.unity (Borde del Misti I)
     /// y la registra en EditorBuildSettings.
     /// </summary>
     public static class CreateNivel9Scene
     {
-        private const string Escenas = "Assets/FugaDelMisti/Scenes/";
+        private const string Escenas = "Assets/FugaDelMisti/Scenes/Prototipos/";
         private const string Arte = "Assets/FugaDelMisti/Arte/";
         private const string Materiales = "Assets/FugaDelMisti/Materials/";
         private const string Panoramas = "Assets/FugaDelMisti/DireccionArte/Panoramas/";
         private const string Recursos = "Assets/FugaDelMisti/DireccionArte/Recursos/";
         private const string BaseArte = Escenas + "AzoteasCentroI_Arte.unity";
-        private const string Destino = Escenas + "Nivel9.unity";
+        private const string Destino = RutaCampana.CarpetaNiveles + "/" + "Nivel9.unity";
 
         [MenuItem("Fuga del Misti/Campaña/Crear Nivel 9 (Borde del Misti I)")]
         public static void Crear()

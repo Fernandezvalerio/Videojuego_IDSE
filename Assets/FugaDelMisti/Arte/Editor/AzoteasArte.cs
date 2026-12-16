@@ -10,7 +10,7 @@ namespace FugaDelMisti
     public static class AzoteasArte
     {
         const string Ruta = "Assets/FugaDelMisti/Arte/Modelos/";
-        const string Destino = "Assets/FugaDelMisti/Scenes/AzoteasCentroI_Arte.unity";
+        const string Destino = "Assets/FugaDelMisti/Scenes/Prototipos/AzoteasCentroI_Arte.unity";
 
         [MenuItem("Fuga del Misti/Abrir nivel 1 con modelos 3D")]
         public static void Abrir()

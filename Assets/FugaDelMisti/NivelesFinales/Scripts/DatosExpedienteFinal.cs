@@ -80,6 +80,94 @@ namespace FugaDelMisti.NivelesFinales
             },
             new DefinicionPrueba
             {
+                Id = "PR-005",
+                Nombre = "Fotografía del contenedor sellado",
+                Tipo = "Fotografías",
+                Categoria = CategoriaPrueba.Fotografias,
+                Nivel = 4,
+                Descripcion = "La fotografía documenta el almacenamiento irregular.",
+                LegacyLevelKey = "FugaDelMisti.Nivel4.Completed",
+                Obligatoria = true
+            },
+            new DefinicionPrueba
+            {
+                Id = "PR-006",
+                Nombre = "Muestra del colector",
+                Tipo = "Muestra de agua",
+                Categoria = CategoriaPrueba.Muestras,
+                Nivel = 5,
+                Descripcion = "La muestra proviene del colector principal.",
+                LegacyLevelKey = "FugaDelMisti.Nivel5.Completed",
+                Obligatoria = true
+            },
+            new DefinicionPrueba
+            {
+                Id = "PR-011",
+                Nombre = "Guía de transporte",
+                Tipo = "Documento",
+                Categoria = CategoriaPrueba.Documentos,
+                Nivel = 4,
+                Descripcion = "La guía identifica un traslado de la organización.",
+                LegacyLevelKey = "FugaDelMisti.Nivel4.Completed",
+                Obligatoria = true
+            },
+            new DefinicionPrueba
+            {
+                Id = "PR-007",
+                Nombre = "Registro de la planta",
+                Tipo = "Registro",
+                Categoria = CategoriaPrueba.Registros,
+                Nivel = 6,
+                Descripcion = "El registro confirma los vertidos hacia el río Chili.",
+                LegacyLevelKey = "FugaDelMisti.Nivel6.Completed",
+                Obligatoria = true
+            },
+            new DefinicionPrueba
+            {
+                Id = "PR-008",
+                Nombre = "Registro industrial",
+                Tipo = "Registro",
+                Categoria = CategoriaPrueba.Registros,
+                Nivel = 7,
+                Descripcion = "El documento describe las descargas de la planta.",
+                LegacyLevelKey = "FugaDelMisti.Nivel7.Completed",
+                Obligatoria = true
+            },
+            new DefinicionPrueba
+            {
+                Id = "PR-012",
+                Nombre = "Guía de transporte",
+                Tipo = "Documento",
+                Categoria = CategoriaPrueba.Documentos,
+                Nivel = 6,
+                Descripcion = "La guía identifica un traslado de la organización.",
+                LegacyLevelKey = "FugaDelMisti.Nivel6.Completed",
+                Obligatoria = true
+            },
+            new DefinicionPrueba
+            {
+                Id = "PR-009",
+                Nombre = "Archivo digital",
+                Tipo = "Archivo digital",
+                Categoria = CategoriaPrueba.ArchivosDigitales,
+                Nivel = 8,
+                Descripcion = "El archivo registra rutas y responsables de las operaciones.",
+                LegacyLevelKey = "FugaDelMisti.Nivel8.Completed",
+                Obligatoria = true
+            },
+            new DefinicionPrueba
+            {
+                Id = "PR-010",
+                Nombre = "Fotografía de afectación arqueológica",
+                Tipo = "Fotografía",
+                Categoria = CategoriaPrueba.Fotografias,
+                Nivel = 9,
+                Descripcion = "La fotografía muestra daños en la zona arqueológica.",
+                LegacyLevelKey = "FugaDelMisti.Nivel9.Completed",
+                Obligatoria = true
+            },
+            new DefinicionPrueba
+            {
                 Id = "PR-016",
                 Nombre = "Memorando de vertido en ladera",
                 Tipo = "Documento interno",
@@ -128,17 +216,6 @@ namespace FugaDelMisti.NivelesFinales
                 case 11: return "Nivel 11 · La Huida I";
                 case 12: return "Nivel 12 · La Huida II";
                 default: return "Nivel " + nivel;
-            }
-        }
-
-        public static string NombreEscena(int nivel)
-        {
-            switch (nivel)
-            {
-                case 10: return "BordeMistiII";
-                case 11: return "LaHuidaI";
-                case 12: return "LaHuidaII";
-                default: return string.Empty;
             }
         }
 

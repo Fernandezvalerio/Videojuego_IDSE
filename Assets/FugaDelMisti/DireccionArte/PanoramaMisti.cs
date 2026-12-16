@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace FugaDelMisti
 {
@@ -10,14 +11,21 @@ namespace FugaDelMisti
         [Range(1f,2f)] public float ampliacion = 1.22f;
         [Range(-.3f,.3f)] public float altura = -.08f;
 
-        void LateUpdate() => Ajustar();
+        private void OnEnable() => RenderPipelineManager.beginCameraRendering += AjustarAntesDeRenderizar;
+        private void OnDisable() => RenderPipelineManager.beginCameraRendering -= AjustarAntesDeRenderizar;
+        private void LateUpdate() => Ajustar();
+
+        private void AjustarAntesDeRenderizar(ScriptableRenderContext _, Camera actual)
+        {
+            if (actual == camara) Ajustar();
+        }
 
         public void Ajustar()
         {
             if (!camara || !camara.orthographic) return;
             float alto = 2f * camara.orthographicSize;
             float ancho = alto * camara.aspect;
-            float h = Mathf.Max(alto,ancho * 768f/1376f) * ampliacion;
+            float h = Mathf.Max(alto,ancho * 768f/1376f) * ampliacion * 1.06f;
             float w = h * 1376f/768f;
             float fase = Mathf.InverseLerp(inicioX,finX,camara.transform.position.x);
             var c = camara.transform;

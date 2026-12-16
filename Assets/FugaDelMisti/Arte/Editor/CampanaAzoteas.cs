@@ -10,7 +10,7 @@ namespace FugaDelMisti
     public static class CampanaAzoteas
     {
         const string Arte = "Assets/FugaDelMisti/Arte/";
-        const string Escenas = "Assets/FugaDelMisti/Scenes/";
+        const string Escenas = "Assets/FugaDelMisti/Scenes/Prototipos/";
         const string Uno = Escenas + "AzoteasCentroI_Arte.unity";
         const string Dos = Escenas + "AzoteasCentroII.unity";
         const string Tres = Escenas + "TunelesAguaI.unity";
@@ -28,6 +28,8 @@ namespace FugaDelMisti
             var lista = EditorBuildSettings.scenes.ToList();
             foreach (string ruta in new[]{Uno, Dos, Tres})
             {
+                string ilustrada = RutaCampana.CarpetaNiveles + "/" + System.IO.Path.GetFileName(ruta);
+                if (lista.Any(e => e.enabled && e.path == ilustrada)) continue;
                 var item = lista.Find(e => e.path == ruta);
                 if (item == null) lista.Add(new EditorBuildSettingsScene(ruta, true));
                 else item.enabled = true;

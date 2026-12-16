@@ -9,12 +9,12 @@ namespace FugaDelMisti
 {
     public static class CreateNivel7Scene
     {
-        private const string Escenas = "Assets/FugaDelMisti/Scenes/";
+        private const string Escenas = "Assets/FugaDelMisti/Scenes/Prototipos/";
         private const string Arte = "Assets/FugaDelMisti/Arte/";
         private const string Panoramas = "Assets/FugaDelMisti/DireccionArte/Panoramas/";
         private const string Recursos = "Assets/FugaDelMisti/DireccionArte/Recursos/";
         private const string BaseArte = Escenas + "AzoteasCentroI_Arte.unity";
-        private const string Destino = Escenas + "Nivel7.unity";
+        private const string Destino = RutaCampana.CarpetaNiveles + "/" + "Nivel7.unity";
 
         [MenuItem("Fuga del Misti/Campaña/Crear Nivel 7 (Zona Industrial I)")]
         public static void Crear()

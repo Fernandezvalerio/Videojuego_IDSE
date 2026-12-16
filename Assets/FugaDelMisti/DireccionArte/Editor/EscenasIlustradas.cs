@@ -13,8 +13,8 @@ namespace FugaDelMisti
     public static class EscenasIlustradas
     {
         const string Raiz="Assets/FugaDelMisti/DireccionArte";
-        const string Base="Assets/FugaDelMisti/Scenes";
-        const string Salida=Raiz+"/Escenas";
+        const string Base="Assets/FugaDelMisti/Scenes/Prototipos";
+        const string Salida=RutaCampana.CarpetaNiveles;
         static readonly string[] Nombres={"AzoteasCentroI_Arte","AzoteasCentroII","TunelesAguaI"};
         static readonly string[] Temas={"Atardecer","Noche","Galeria"};
 
