@@ -24222,6 +24222,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FugaDelMisti.NivelesFinales.ControladorNivelFinal
   nivel: 12
+  comicFinal: {fileID: 2800000, guid: b2b876c9945748dda0bc8517b66dd894, type: 3}
+  musicaHistoria: {fileID: 8300000, guid: f39c5eff4cbe4725b679899bf52fe835, type: 3}
+  musicaNivel: {fileID: 1067747289}
   cameraRig: {fileID: 85479446}
   camMinX: 6
   camMaxX: 110.5

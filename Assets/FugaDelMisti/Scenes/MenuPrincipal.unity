@@ -150,7 +150,37 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MenuPrincipal
   menuOriginal: {fileID: 2138391505}
   paisaje: {fileID: 2800000, guid: b473658f9600ce94ab1a3727f6282328, type: 3}
-  mapaIlustrado: {fileID: 2800000, guid: 1422aeac03734587bf1613727352227a, type: 3}
+  fichasIlustradas:
+  - {fileID: 2800000, guid: 2c785accc6d34144883050b416a6000f, type: 3}
+  - {fileID: 2800000, guid: 79f1fbc27075410bb5e74781b517111b, type: 3}
+  - {fileID: 2800000, guid: 4ba6555730da4d81a072d08e9d62718f, type: 3}
+  - {fileID: 2800000, guid: 8868139734f54542ab7a173c37a668ea, type: 3}
+  - {fileID: 2800000, guid: bb1442a2cf594f87919e891dcd4f5c61, type: 3}
+  - {fileID: 2800000, guid: 2605ffeec76147db94857b0c7d3e887e, type: 3}
+  - {fileID: 2800000, guid: 4192caa80b784afab1db10130f76047d, type: 3}
+  - {fileID: 2800000, guid: fb98fb51a5a44693a5b80014f9b0b9ea, type: 3}
+  - {fileID: 2800000, guid: 607c76fa727d4e9eb0c7b4c7882b701d, type: 3}
+  - {fileID: 2800000, guid: 92a1c616ef8a4f9cad85d8ae118fe828, type: 3}
+  - {fileID: 2800000, guid: 1ac29a5b2f26467696dc9004274d7fce, type: 3}
+  - {fileID: 2800000, guid: 96958a89061b4b049066ede0df5e01d4, type: 3}
+  portadaIlustrada: {fileID: 2800000, guid: 8135a54463ac48fb960996bc46986840, type: 3}
+  audioMenu: {fileID: 1148031967}
+  clicMenu: {fileID: 8300000, guid: bd76d303bfb8488fa4a5941b14abfa5a, type: 3}
+  atlasLogos: {fileID: 2800000, guid: a3dbb5f2e55149e9bd05341099e78dfb, type: 3}
+  tratamientoSelector: {fileID: 4800000, guid: 21956d5817f543e98eec7c36c9746f5b, type: 3}
+  fondosNiveles:
+  - {fileID: 2800000, guid: 9e5150689d3d4660af44921541313992, type: 3}
+  - {fileID: 2800000, guid: 30ceb699e75548118ed3407dc18baa1d, type: 3}
+  - {fileID: 2800000, guid: 42235dd5112a4b479740c88561d9dce6, type: 3}
+  - {fileID: 2800000, guid: ed31f0a54b754336811d9a0a4e8ab254, type: 3}
+  - {fileID: 2800000, guid: 2f8f817b1d7d4b858bf492c5b88137db, type: 3}
+  - {fileID: 2800000, guid: d21aa81369d04ad89f1a42f81bce0fbf, type: 3}
+  - {fileID: 2800000, guid: e1ff2c30f5364f30a5850cdf7f19871c, type: 3}
+  - {fileID: 2800000, guid: cf05be8f0d43475f86ce4cfdcaf280da, type: 3}
+  - {fileID: 2800000, guid: e2d95b5784184eceb939603b033146be, type: 3}
+  - {fileID: 2800000, guid: 8e2d1c3a59e64cb5b8de18833b0f57d6, type: 3}
+  - {fileID: 2800000, guid: c638a7b806fc42058298dbf24a37434b, type: 3}
+  - {fileID: 2800000, guid: 57f05bbf04b543a4b08f4ad45d115dd6, type: 3}
 --- !u!4 &105446785
 Transform:
   m_ObjectHideFlags: 0
@@ -1973,7 +2003,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 86eb7f53d3b4b46b59f4b3d6bb014ebc, type: 3}
+  m_Resource: {fileID: 8300000, guid: 069485242e29445da6d7c8efbdd3c3a4, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 0.22
   m_Pitch: 1

@@ -10,7 +10,11 @@ namespace FugaDelMisti
     {
         [Range(1, 9)] public int nivel = 1;
         [SerializeField] private Texture2D comicPrologo;
+        [SerializeField] private Texture2D comicCapitulo;
+        [SerializeField] private AudioClip musicaHistoria;
+        [SerializeField] private AudioSource musicaNivel;
         private PrologoCampana prologo;
+        private float entradaDesdeComic;
         public Collider documento;
         public Transform hoja;
         public Transform vapor;
@@ -89,7 +93,7 @@ namespace FugaDelMisti
         private bool captured;
         private bool completed;
         private string notice;
-        public bool SimulacionDetenida => prologo != null || paused || journal || controles || captured || completed;
+        public bool SimulacionDetenida => prologo != null || entradaDesdeComic > 0f || paused || journal || controles || captured || completed;
         public float VelocidadVertical => verticalSpeed;
         public bool ImpulsoActivo => elapsed < boostUntil;
         private float boostUntil;
@@ -117,15 +121,34 @@ namespace FugaDelMisti
             camaraHud = cameraRig ? cameraRig.GetComponent<Camera>() : null;
             AmbientacionCampana.Instalar(this, nivel, limiteCamara);
             Restart();
-            if (nivel == 1 && comicPrologo)
-                prologo = new PrologoCampana(comicPrologo);
+            RutaCampana.RegistrarNivelJugado(nivel);
+            Texture2D primeraPagina = nivel == 1 && comicPrologo ? comicPrologo : comicCapitulo;
+            if (primeraPagina)
+            {
+                var paginas = primeraPagina != comicCapitulo && comicCapitulo
+                    ? new[] { primeraPagina, comicCapitulo } : new[] { primeraPagina };
+                prologo = new PrologoCampana(gameObject, musicaNivel, musicaHistoria, $"Empezar nivel {nivel}", true, paginas);
+            }
         }
+
+        private void TerminarHistoria()
+        {
+            prologo?.Dispose();
+            prologo = null;
+        }
+
+        private void OnDisable() => TerminarHistoria();
 
         private void Update()
         {
             if (prologo != null)
             {
                 prologo.Avanzar(Time.unscaledDeltaTime);
+                return;
+            }
+            if (entradaDesdeComic > 0f)
+            {
+                entradaDesdeComic = Mathf.MoveTowards(entradaDesdeComic, 0f, Time.unscaledDeltaTime / PrologoCampana.DuracionFundido);
                 return;
             }
 #if ENABLE_INPUT_SYSTEM
@@ -178,7 +201,7 @@ namespace FugaDelMisti
             if (journalPressed && !paused && !controles)
             {
                 journal = !journal;
-                if (journal) interfaz.ReiniciarScroll();
+                if (journal) interfaz.ReiniciarExpediente();
             }
 
             if (paused || journal || controles) return;
@@ -420,13 +443,22 @@ namespace FugaDelMisti
         {
             if (prologo != null)
             {
-                if (prologo.Dibujar()) prologo = null;
+                if (prologo.Dibujar())
+                {
+                    entradaDesdeComic = 1f;
+                    TerminarHistoria();
+                }
+                return;
+            }
+            if (entradaDesdeComic > 0f)
+            {
+                PrologoCampana.DibujarOscuridad(entradaDesdeComic);
                 return;
             }
             if (!controller) return;
             if (journal)
             {
-                if (interfaz.Expediente(nivel, p => p.Categoria == NivelesFinales.CategoriaPrueba.Documentos ? documentoObtenido : collected))
+                if (interfaz.Expediente(nivel, p => p.Categoria == NivelesFinales.CategoriaPrueba.Documentos ? documentoObtenido : collected, soloNivel: true, anfitrion: gameObject))
                     journal = false;
                 return;
             }
@@ -437,8 +469,45 @@ namespace FugaDelMisti
                 string objetivo = elapsed < noticeUntil ? notice :
                     Requisitos ? "Dirígete a la extracción." :
                     documento && collected ? "Busca la guía de transporte." : Pruebas[nivel - 1];
-                interfaz.Hud(nivel, fuel / 10f, score, hits, recogidas, total, objetivo, camaraHud,
+                interfaz.Hud(nivel, fuel / 10f, RutaCampana.PuntuacionConTiempo(nivel, score, elapsed), hits, recogidas, total, objetivo, camaraHud,
                     controller.bounds.center, false);
+                return;
+            }
+
+            if ((completed || captured) && !controles)
+            {
+                switch (interfaz.Resultado(nivel, RutaCampana.Titulo(nivel), score, hits, elapsed, avisoCarga,
+                    captured ? "La organización te ha capturado tras recibir demasiados golpes." : null))
+                {
+                    case InterfazCampana.AccionResultado.Avanzar:
+                        avisoCarga = !RutaCampana.Cargar(RutaCampana.Escena(nivel + 1));
+                        break;
+                    case InterfazCampana.AccionResultado.Menu:
+                        avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
+                        break;
+                    case InterfazCampana.AccionResultado.Reintentar:
+                        avisoCarga = false;
+                        Restart();
+                        break;
+                }
+                return;
+            }
+
+            if (paused && !controles)
+            {
+                switch (interfaz.Pausa(RutaCampana.Titulo(nivel), avisoCarga))
+                {
+                    case InterfazCampana.AccionPausa.Continuar:
+                        paused = false;
+                        break;
+                    case InterfazCampana.AccionPausa.Reiniciar:
+                        avisoCarga = false;
+                        Restart();
+                        break;
+                    case InterfazCampana.AccionPausa.Menu:
+                        avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
+                        break;
+                }
                 return;
             }
 
@@ -457,25 +526,9 @@ namespace FugaDelMisti
             var area = new Rect((Screen.width - ancho) / 2f, (Screen.height - alto) / 2f, ancho, alto);
             InterfazCampana.Caja(area, InterfazCampana.Tinta);
             GUILayout.BeginArea(new Rect(area.x + 14f, area.y + 12f, area.width - 28f, area.height - 24f));
-            if (controles)
-            {
-                GUILayout.Label("Controles", encabezado);
-                GUILayout.Label("A / D o flechas · Moverse\nEspacio · Saltar\nShift · Propulsor\nE o F · Interactuar\nTab · Expediente\nEsc · Pausa", lectura);
-                if (GUILayout.Button("Volver al juego", boton)) controles = false;
-            }
-            else
-            {
-                GUILayout.Label(RutaCampana.Titulo(nivel), encabezado);
-                GUILayout.Label(completed ? "Extracción completada" : captured ? "Capturado" : "En pausa", lectura);
-                GUILayout.Label($"Puntuación {score}%   ·   Golpes {hits}   ·   Tiempo {elapsed:0} s", lectura);
-                if (paused && GUILayout.Button("Continuar", boton)) paused = false;
-                if (completed && GUILayout.Button("Siguiente nivel", boton))
-                    avisoCarga = !RutaCampana.Cargar(RutaCampana.Escena(nivel + 1));
-                if (GUILayout.Button("Volver al menú", boton))
-                    avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
-                if (avisoCarga) GUILayout.Label("La escena seleccionada no está disponible.", lectura);
-                if (GUILayout.Button("Reintentar", boton)) { avisoCarga = false; Restart(); }
-            }
+            GUILayout.Label("Controles", encabezado);
+            GUILayout.Label("A / D o flechas · Moverse\nEspacio · Saltar\nShift · Propulsor\nE o F · Interactuar\nTab · Expediente\nEsc · Pausa", lectura);
+            if (GUILayout.Button("Volver al juego", boton)) controles = false;
             GUILayout.EndArea();
         }
         private bool avisoCarga;

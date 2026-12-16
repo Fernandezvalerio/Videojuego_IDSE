@@ -25,6 +25,19 @@ namespace FugaDelMisti
             ("LaHuidaII", "La Huida II"),
         };
 
+        private static readonly int[] MetasDeTiempo =
+        {
+            45, 50, 45, 55, 55, 60, 65, 65, 70, 85, 100, 110
+        };
+
+        public static int MetaDeTiempo(int nivel) => MetasDeTiempo[Mathf.Clamp(nivel - 1, 0, MetasDeTiempo.Length - 1)];
+
+        public static int PenalizacionDeTiempo(int nivel, float segundos) =>
+            Mathf.FloorToInt(Mathf.Clamp(segundos - MetaDeTiempo(nivel), 0f, 100f));
+
+        public static int PuntuacionConTiempo(int nivel, int puntos, float segundos) =>
+            Mathf.Clamp(puntos - PenalizacionDeTiempo(nivel, segundos), 0, 100);
+
         public static string ClaveCompletado(int nivel) =>
             nivel == 1 ? "FugaDelMisti.AzoteasI.Completed" : $"FugaDelMisti.Nivel{nivel}.Completed";
 
@@ -47,6 +60,27 @@ namespace FugaDelMisti
                 return TotalNiveles;
             }
         }
+
+        private const string ClaveUltimoNivel = "FugaDelMisti.UltimoNivelJugado";
+
+        internal static void RegistrarNivelJugado(int nivel)
+        {
+            if (!Desbloqueado(nivel) || PlayerPrefs.GetInt(ClaveUltimoNivel, 0) == nivel) return;
+            PlayerPrefs.SetInt(ClaveUltimoNivel, nivel);
+            PlayerPrefs.Save();
+        }
+
+        internal static int NivelParaContinuar
+        {
+            get
+            {
+                int ultimo = PlayerPrefs.GetInt(ClaveUltimoNivel, 0);
+                return Desbloqueado(ultimo) ? ultimo : NivelDisponible;
+            }
+        }
+
+        internal static bool PuedeContinuar =>
+            Desbloqueado(PlayerPrefs.GetInt(ClaveUltimoNivel, 0)) || NivelDisponible > 1 || Completado(1);
 
         public static int TotalNiveles => Niveles.Length;
 

@@ -11792,6 +11792,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FugaDelMisti.AzoteasPrototype
   nivel: 9
+  comicCapitulo: {fileID: 2800000, guid: 33456b8f5bda4751b888193e6cee2c91, type: 3}
+  musicaHistoria: {fileID: 8300000, guid: f39c5eff4cbe4725b679899bf52fe835, type: 3}
+  musicaNivel: {fileID: 1550516688}
   documento: {fileID: 0}
   hoja: {fileID: 821397272}
   vapor: {fileID: 298899632}

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b07b7d47a54499fbb1ce1c6f621642d, type: 3}
+  m_Name: ImagenesExpediente
+  m_EditorClassIdentifier: Assembly-CSharp::FugaDelMisti.ImagenesExpediente
+  escenarios:
+  - {fileID: 2800000, guid: 2c785accc6d34144883050b416a6000f, type: 3}
+  - {fileID: 2800000, guid: 79f1fbc27075410bb5e74781b517111b, type: 3}
+  - {fileID: 2800000, guid: 4ba6555730da4d81a072d08e9d62718f, type: 3}
+  - {fileID: 2800000, guid: 8868139734f54542ab7a173c37a668ea, type: 3}
+  - {fileID: 2800000, guid: bb1442a2cf594f87919e891dcd4f5c61, type: 3}
+  - {fileID: 2800000, guid: 2605ffeec76147db94857b0c7d3e887e, type: 3}
+  - {fileID: 2800000, guid: 4192caa80b784afab1db10130f76047d, type: 3}
+  - {fileID: 2800000, guid: fb98fb51a5a44693a5b80014f9b0b9ea, type: 3}
+  - {fileID: 2800000, guid: 607c76fa727d4e9eb0c7b4c7882b701d, type: 3}
+  - {fileID: 2800000, guid: 92a1c616ef8a4f9cad85d8ae118fe828, type: 3}
+  - {fileID: 2800000, guid: 1ac29a5b2f26467696dc9004274d7fce, type: 3}
+  - {fileID: 2800000, guid: 96958a89061b4b049066ede0df5e01d4, type: 3}
+  pruebas: {fileID: 2800000, guid: d65fdbf639e14f838c9ffdad457dba09, type: 3}
+  marco: {fileID: 2800000, guid: c9f4209be58b4d61993474629f92fdd9, type: 3}
+  clic: {fileID: 8300000, guid: bd76d303bfb8488fa4a5941b14abfa5a, type: 3}

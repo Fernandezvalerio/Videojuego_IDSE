@@ -35,7 +35,7 @@ namespace FugaDelMisti.NivelesFinales
         private const float DuracionFundido = 2f;
         private int PorcentajeCombustible => Mathf.CeilToInt(fuel / CombustibleMaximo * 100f);
 
-        public bool SimulacionDetenida => paused || journal || showControls || captured || completed || transmitiendo;
+        public bool SimulacionDetenida => historia != null || entradaDesdeComic > 0f || paused || journal || showControls || captured || completed || transmitiendo;
         public float VelocidadVertical => verticalSpeed;
         public bool ImpulsoActivo => elapsed < boostUntil;
         public bool Deslizando => elapsed < slideUntil;
@@ -72,6 +72,14 @@ namespace FugaDelMisti.NivelesFinales
         private bool completed;
         private bool transmitiendo;
         private float progresoTransmision;
+        [SerializeField] private Texture2D comicCapitulo;
+        [SerializeField] private Texture2D comicFinal;
+        [SerializeField] private AudioClip musicaHistoria;
+        [SerializeField] private AudioSource musicaNivel;
+        private PrologoCampana historia;
+        private float entradaDesdeComic;
+        private float salidaHaciaComicFinal;
+        private bool opcionesPausa;
         private bool avisoCarga;
         private bool enViento;
         private readonly InterfazCampana interfaz = new InterfazCampana();
@@ -109,11 +117,45 @@ namespace FugaDelMisti.NivelesFinales
             }
 
             if (efectoAtaque) efectoAtaque.gameObject.SetActive(false);
-            Restart();
+            Restart();
+            RutaCampana.RegistrarNivelJugado(nivel);
+            if (comicCapitulo)
+                historia = new PrologoCampana(gameObject, musicaNivel, musicaHistoria, $"Empezar nivel {nivel}", true, comicCapitulo);
         }
 
+        private void TerminarHistoria()
+        {
+            historia?.Dispose();
+            historia = null;
+        }
+
+        private void OnDisable() => TerminarHistoria();
+
         private void Update()
         {
+            if (salidaHaciaComicFinal > 0f)
+            {
+                salidaHaciaComicFinal = Mathf.MoveTowards(salidaHaciaComicFinal, 0f, Time.unscaledDeltaTime / PrologoCampana.DuracionFundido);
+                if (salidaHaciaComicFinal <= 0f)
+                {
+                    historia = new PrologoCampana(gameObject, musicaNivel, musicaHistoria, "Ver créditos", false, comicFinal);
+                    entradaDesdeComic = 1f;
+                }
+                return;
+            }
+
+            if (entradaDesdeComic > 0f)
+            {
+                entradaDesdeComic = Mathf.MoveTowards(entradaDesdeComic, 0f, Time.unscaledDeltaTime / PrologoCampana.DuracionFundido);
+                return;
+            }
+
+            if (historia != null)
+            {
+                historia.Avanzar(Time.unscaledDeltaTime);
+                return;
+            }
+
             LeerEntradas(out bool pausePressed, out bool journalPressed, out bool controlsPressed, out bool jumpPressed,
                 out bool boostPressed, out bool slidePressed, out bool slideHeld,
                 out bool attackPressed, out bool pushHeld, out bool interact, out float direction);
@@ -125,7 +167,8 @@ namespace FugaDelMisti.NivelesFinales
                 {
                     transmitiendo = false;
                     completed = true;
-                    audioSfx.Reproducir(TipoSonidoFinal.Transmision, 1f);
+                    audioSfx.Reproducir(TipoSonidoFinal.Transmision, 1f);
+                    if (comicFinal) salidaHaciaComicFinal = 1f;
                 }
                 return;
             }
@@ -150,13 +193,14 @@ namespace FugaDelMisti.NivelesFinales
             {
                 if (showControls) showControls = false;
                 else if (journal) journal = false;
+                else if (opcionesPausa) opcionesPausa = false;
                 else paused = !paused;
             }
 
             if (journalPressed && !paused && !showControls)
             {
                 journal = !journal;
-                if (journal) interfaz.ReiniciarScroll();
+                if (journal) interfaz.ReiniciarExpediente();
                 showControls = false;
             }
 
@@ -571,6 +615,7 @@ namespace FugaDelMisti.NivelesFinales
 
         public void Restart()
         {
+            opcionesPausa = false;
             checkpointActual = spawnInicial;
             Respawn();
             fuel = CombustibleMaximo;
@@ -688,6 +733,36 @@ namespace FugaDelMisti.NivelesFinales
         private void OnGUI()
         {
             if (!controller) return;
+            if (salidaHaciaComicFinal > 0f)
+            {
+                PrologoCampana.DibujarOscuridad(1f - salidaHaciaComicFinal);
+                return;
+            }
+            if (historia != null)
+            {
+                string aviso = avisoCarga ? "Créditos no disponibles." : null;
+                bool habilitada = GUI.enabled;
+                GUI.enabled = habilitada && entradaDesdeComic <= 0f;
+                bool avanzar = historia.Dibujar(aviso);
+                GUI.enabled = habilitada;
+                if (entradaDesdeComic > 0f) PrologoCampana.DibujarOscuridad(entradaDesdeComic);
+                if (avanzar)
+                {
+                    if (completed) avisoCarga = !RutaCampana.Cargar(RutaCampana.Creditos);
+                    else
+                    {
+                        entradaDesdeComic = 1f;
+                        TerminarHistoria();
+                    }
+                }
+                return;
+            }
+
+            if (entradaDesdeComic > 0f)
+            {
+                PrologoCampana.DibujarOscuridad(entradaDesdeComic);
+                return;
+            }
             float unidad = Mathf.Clamp(Mathf.Min(Screen.width / 1100f, Screen.height / 660f), 0.68f, 2.5f);
             int fuente = Mathf.RoundToInt(18 * unidad);
             if (lectura == null || fuente != ultimaFuente)
@@ -703,12 +778,12 @@ namespace FugaDelMisti.NivelesFinales
                 boton = new GUIStyle(GUI.skin.button) { fontSize = fuente };
             }
 
-            if (capturaPorCombustible)
-            {
-                DibujarCapturaPorCombustible(unidad);
-                return;
-            }
-
+            if (capturaPorCombustible && fundidoCaptura < 1f)
+            {
+                PintarRectangulo(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, .42f * fundidoCaptura));
+                return;
+            }
+
             if (transmitiendo)
             {
                 DibujarTransmision(unidad);
@@ -717,7 +792,7 @@ namespace FugaDelMisti.NivelesFinales
 
             if (!SimulacionDetenida)
             {
-                interfaz.Hud(nivel, fuel / CombustibleMaximo, score, hits, recogidasEnNivel.Count,
+                interfaz.Hud(nivel, fuel / CombustibleMaximo, RutaCampana.PuntuacionConTiempo(nivel, score, elapsed), hits, recogidasEnNivel.Count,
                     evidencias.Length, EstadoHud(), camaraHud, controller.bounds.center, fuel <= 0f);
                 DibujarAvisoCombustible(unidad);
                 DibujarTutorial(unidad);
@@ -729,7 +804,51 @@ namespace FugaDelMisti.NivelesFinales
                 string estadoJefe = jefeNivel
                     ? (jefeNivel.Vivo ? "Salida bloqueada hasta derrotar al Líder." : "Líder derrotado.")
                     : null;
-                if (interfaz.Expediente(nivel, p => recogidasEnNivel.Contains(p.Id), estadoJefe)) journal = false;
+                if (interfaz.Expediente(nivel, p => recogidasEnNivel.Contains(p.Id), estadoJefe, soloNivel: !completed, anfitrion: gameObject)) journal = false;
+                return;
+            }
+            if ((completed || captured) && !showControls)
+            {
+                string motivo = capturaPorCombustible ? "La organización te ha capturado. No te quedes sin combustible." :
+                    captured ? "La organización te ha capturado tras recibir demasiados golpes." : null;
+                switch (interfaz.Resultado(nivel, DatosExpedienteFinal.TituloNivel(nivel), score, hits, elapsed, avisoCarga, motivo))
+                {
+                    case InterfazCampana.AccionResultado.Avanzar:
+                        if (nivel == RutaCampana.TotalNiveles)
+                            avisoCarga = !RutaCampana.Cargar(RutaCampana.Creditos);
+                        else CargarSiguienteNivel();
+                        break;
+                    case InterfazCampana.AccionResultado.Menu:
+                        avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
+                        break;
+                    case InterfazCampana.AccionResultado.Reintentar:
+                        Restart();
+                        break;
+                    case InterfazCampana.AccionResultado.Expediente:
+                        interfaz.ReiniciarExpediente();
+                        journal = true;
+                        break;
+                }
+                return;
+            }
+
+            if (paused && !showControls && !opcionesPausa)
+            {
+                switch (interfaz.Pausa(DatosExpedienteFinal.TituloNivel(nivel), avisoCarga, opciones: true))
+                {
+                    case InterfazCampana.AccionPausa.Continuar:
+                        paused = false;
+                        break;
+                    case InterfazCampana.AccionPausa.Reiniciar:
+                        Restart();
+                        break;
+                    case InterfazCampana.AccionPausa.Menu:
+                        avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
+                        break;
+                    case InterfazCampana.AccionPausa.Opciones:
+                        opcionesPausa = true;
+                        break;
+                }
                 return;
             }
             float ancho = Mathf.Min(Screen.width - 20f, 680f * unidad);
@@ -826,22 +945,6 @@ namespace FugaDelMisti.NivelesFinales
                 tutorial = PasoTutorial.Terminado;
         }
 
-        private void DibujarCapturaPorCombustible(float unidad)
-        {
-            PintarRectangulo(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, fundidoCaptura));
-            if (fundidoCaptura < 1f)
-                return;
-
-            float ancho = Mathf.Min(Screen.width - 24f, 470f * unidad);
-            float alto = 140f * unidad;
-            GUILayout.BeginArea(new Rect((Screen.width - ancho) * 0.5f, (Screen.height - alto) * 0.5f, ancho, alto));
-            GUILayout.Label("La organización te ha capturado", encabezado);
-            GUILayout.Label("No te quedes mucho tiempo en el mismo lugar.", lectura);
-            if (GUILayout.Button("Reiniciar nivel", boton))
-                Restart();
-            GUILayout.EndArea();
-        }
-
         private void DibujarTransmision(float unidad)
         {
             float ancho = Mathf.Min(Screen.width - 24f, 660f * unidad);
@@ -886,34 +989,9 @@ namespace FugaDelMisti.NivelesFinales
                 return;
             }
 
-            if (completed && nivel == 12)
-            {
-                GUILayout.Label("¡CAMPAÑA COMPLETADA! · EXPEDIENTE TRANSMITIDO", encabezado);
-                GUILayout.Label($"Puntuación final: {score}%   ·   Golpes: {hits}   ·   Tiempo: {elapsed:0} s", etiquetaAcento);
-                GUILayout.Space(6f);
-                GUILayout.Label("La denuncia contra Los Corruptores del Misti ha sido enviada con éxito.", lectura);
-                GUILayout.Label(DatosExpedienteFinal.MensajeAmbientalFinal, lecturaPequena);
-                GUILayout.Space(8f);
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Ver Créditos", boton))
-                    avisoCarga = !RutaCampana.Cargar(RutaCampana.Creditos);
-                if (GUILayout.Button("Expediente", boton))
-                {
-                    interfaz.ReiniciarScroll();
-                    journal = true;
-                }
-                if (GUILayout.Button("Reintentar Nivel 12", boton)) Restart();
-                GUILayout.EndHorizontal();
-                if (GUILayout.Button("Volver al menú", boton))
-                    avisoCarga = !RutaCampana.Cargar(RutaCampana.Menu);
-                if (avisoCarga)
-                    GUILayout.Label("La escena seleccionada no está disponible en esta compilación.", lecturaPequena);
-                return;
-            }
-
             GUILayout.Label(DatosExpedienteFinal.TituloNivel(nivel), encabezado);
-            GUILayout.Label(completed ? "Extracción completada" : captured ? "Capturado" : "En pausa", etiquetaAcento);
-            GUILayout.Label($"Puntuación {score}%   ·   Golpes {hits}/5   ·   Tiempo {elapsed:0} s   ·   Combustible {PorcentajeCombustible}%", lectura);
+            GUILayout.Label("En pausa", etiquetaAcento);
+            GUILayout.Label($"Puntuación {RutaCampana.PuntuacionConTiempo(nivel, score, elapsed)}%   ·   Golpes {hits}/5   ·   Tiempo {elapsed:0} s   ·   Combustible {PorcentajeCombustible}%", lectura);
             GUILayout.Space(6f);
 
             if (paused)
@@ -925,18 +1003,15 @@ namespace FugaDelMisti.NivelesFinales
                 GUILayout.Space(6f);
 
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Continuar", boton)) paused = false;
+                if (GUILayout.Button("Volver a pausa", boton)) opcionesPausa = false;
                 if (GUILayout.Button("Expediente", boton))
                 {
-                    interfaz.ReiniciarScroll();
+                    interfaz.ReiniciarExpediente();
                     journal = true;
                 }
                 if (GUILayout.Button("Controles", boton)) showControls = true;
                 GUILayout.EndHorizontal();
             }
-
-            if (completed && nivel < 12 && GUILayout.Button("Siguiente nivel", boton))
-                CargarSiguienteNivel();
 
             if (avisoCarga)
                 GUILayout.Label("Registra las escenas en Build Settings ejecutando Fuga del Misti > Niveles Finales (10-12) > Generar y registrar.", lecturaPequena);
